@@ -8,6 +8,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+
     steps:
       - name: Baixar repositorio
         uses: actions/checkout@v4
@@ -15,13 +18,23 @@ jobs:
       - name: Localizar e extrair ZIP
         run: |
           ZIP=$(find . -type f -iname "*.zip" -print -quit)
+
           if [ -z "$ZIP" ]; then
             echo "Nenhum ZIP encontrado"
             exit 1
           fi
+
           mkdir -p /tmp/ashenmu
           unzip -o "$ZIP" -d /tmp/ashenmu
-          cp -a /tmp/ashenmu/. .
+
+          ROOT=$(find /tmp/ashenmu -name settings.gradle -type f -printf '%h\n' | head -n 1)
+
+          if [ -z "$ROOT" ]; then
+            echo "Projeto Gradle nao encontrado dentro do ZIP"
+            exit 1
+          fi
+
+          cp -a "$ROOT"/. "$GITHUB_WORKSPACE"/
 
       - name: Configurar Java
         uses: actions/setup-java@v4
@@ -29,14 +42,18 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
+      - name: Aceitar licencas e instalar Android SDK
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
 
-      - name: Instalar Android 35
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "SDK Manager nao encontrado"
+            exit 1
+          fi
+
+          yes | "$SDKMANAGER" --licenses
+
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
