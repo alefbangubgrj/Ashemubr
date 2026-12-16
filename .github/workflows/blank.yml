@@ -1,0 +1,49 @@
+
+name: Preparar e compilar AshenMU
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Localizar e extrair ZIP
+        run: |
+          ZIP=$(find . -maxdepth 2 -iname "AshenMU-Android-Projeto.zip" -print -quit)
+          if [ -z "$ZIP" ]; then
+            echo "Arquivo AshenMU-Android-Projeto.zip não encontrado"
+            exit 1
+          fi
+          mkdir -p /tmp/ashenmu
+          unzip -o "$ZIP" -d /tmp/ashenmu
+          cp -a /tmp/ashenmu/. .
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Compilar APK
+        run: |
+          chmod +x gradlew 2>/dev/null || true
+          if [ -f gradlew ]; then
+            ./gradlew assembleDebug
+          else
+            echo "Gradle Wrapper não encontrado"
+            exit 1
+          fi
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AshenMU-APK
+          path: app/build/outputs/apk/debug/*.apk
