@@ -12,13 +12,16 @@ jobs:
       - name: Baixar repositorio
         uses: actions/checkout@v4
 
-      - name: Extrair projeto
+      - name: Localizar ZIP
         run: |
-          ZIP=$(find . -maxdepth 2 -iname "AshenMU-Android-Projeto.zip" -print -quit)
+          echo "Arquivos no repositorio:"
+          find . -type f
+          ZIP=$(find . -type f -iname "*.zip" -print -quit)
           if [ -z "$ZIP" ]; then
-            echo "ZIP nao encontrado"
+            echo "ERRO: Nenhum ZIP encontrado no repositorio."
             exit 1
           fi
+          echo "ZIP encontrado: $ZIP"
           mkdir -p /tmp/ashenmu
           unzip -o "$ZIP" -d /tmp/ashenmu
           cp -a /tmp/ashenmu/. .
@@ -34,13 +37,13 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Configurar Android
+      - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Compilar APK
+      - name: Compilar AshenMU
         run: gradle assembleDebug
 
-      - name: Disponibilizar APK
+      - name: Salvar APK
         uses: actions/upload-artifact@v4
         with:
           name: AshenMU-APK
